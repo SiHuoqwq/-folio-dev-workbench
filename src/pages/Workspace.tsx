@@ -61,6 +61,17 @@ export function Workspace({
             {r.owner ? " · " + r.owner : ""}
             {r.result ? " · " + r.result : ""}
           </small>
+          {kind === "outputs" && !!r.images.length && (
+            <span className="record-images">
+              {r.images.map((image, index) => (
+                <img
+                  key={image}
+                  src={image}
+                  alt={r.title + " 图片 " + (index + 1)}
+                />
+              ))}
+            </span>
+          )}
         </button>
         {["tasks", "issues"].includes(kind) ? (
           <div className="row-controls">

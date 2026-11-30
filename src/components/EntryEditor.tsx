@@ -38,6 +38,22 @@ export function EntryEditor({
   function change<K extends keyof Entry>(key: K, value: Entry[K]) {
     set({ ...item, [key]: value });
   }
+  function addImages(files: FileList | null) {
+    if (!files?.length) return;
+    Array.from(files).forEach((file) => {
+      if (!file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          set((current) => ({
+            ...current,
+            images: [...current.images, reader.result as string],
+          }));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
   const textField = (
     label: string,
     key: "detail" | "summary" | "adjustment" | "reason" | "result",
@@ -146,6 +162,40 @@ export function EntryEditor({
             {textField("修复方案", "adjustment")}
             {textField("回归结果", "result")}
           </>
+        )}
+        {kind === "outputs" && (
+          <div className="upload-field">
+            <label>
+              上传图片
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => addImages(e.target.files)}
+              />
+            </label>
+            {!!item.images.length && (
+              <div className="upload-previews">
+                {item.images.map((image, index) => (
+                  <div className="upload-preview" key={image}>
+                    <img src={image} alt={"已上传图片 " + (index + 1)} />
+                    <button
+                      type="button"
+                      aria-label={"删除图片 " + (index + 1)}
+                      onClick={() =>
+                        set((current) => ({
+                          ...current,
+                          images: current.images.filter((_, i) => i !== index),
+                        }))
+                      }
+                    >
+                      删除
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
         {["logs", "tasks", "issues"].includes(kind) && (
           <label>

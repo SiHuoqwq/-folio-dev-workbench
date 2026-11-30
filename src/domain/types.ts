@@ -39,6 +39,7 @@ export interface Entry {
   priority: string;
   owner: string;
   created: string;
+  images: string[];
 }
 export interface Project {
   id: string;
@@ -75,6 +76,7 @@ export function entry(title: string, stage: number, state = "待开始"): Entry 
     priority: "普通",
     owner: "",
     created: now(),
+    images: [],
   };
 }
 export function createProject(name: string): Project {

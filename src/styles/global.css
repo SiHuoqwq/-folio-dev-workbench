@@ -600,6 +600,21 @@ a {
   font: 11px var(--mono);
   color: var(--muted);
 }
+.activity-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.activity-pagination button {
+  padding: 5px 8px;
+  font: 11px var(--body);
+}
 .viewtabs {
   margin-bottom: 18px;
   border-bottom: 1px solid var(--line);

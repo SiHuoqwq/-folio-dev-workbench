@@ -832,8 +832,35 @@ label textarea {
   display: grid;
   gap: 4px;
 }
-.upload-field input[type="file"] {
-  padding: 8px;
+.upload-dropzone {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: 12px;
+  border: 1px dashed #c4c6bb;
+  border-radius: 6px;
+  background: #fbfbf7;
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.upload-dropzone strong {
+  color: var(--ink);
+}
+.upload-dropzone.dragging,
+.upload-dropzone:hover {
+  border-color: var(--orange);
+  background: #fff3e9;
+}
+.upload-dropzone input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .upload-previews {
   display: flex;

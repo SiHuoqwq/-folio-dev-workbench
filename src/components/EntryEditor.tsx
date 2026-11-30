@@ -35,6 +35,7 @@ export function EntryEditor({
   const [item, set] = useState(
     () => existing || entry("", stage, choices[kind][0] || ""),
   );
+  const [dragging, setDragging] = useState(false);
   function change<K extends keyof Entry>(key: K, value: Entry[K]) {
     set({ ...item, [key]: value });
   }
@@ -165,12 +166,29 @@ export function EntryEditor({
         )}
         {kind === "outputs" && (
           <div className="upload-field">
-            <label>
-              上传图片
+            <label
+              className={"upload-dropzone" + (dragging ? " dragging" : "")}
+              onDragEnter={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              onDragLeave={(e) => {
+                if (e.currentTarget === e.target) setDragging(false);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                addImages(e.dataTransfer.files);
+              }}
+            >
+              <strong>拖拽图片到这里</strong>
+              <span>或点击选择文件</span>
               <input
                 type="file"
                 accept="image/*"
                 multiple
+                aria-label="上传图片"
                 onChange={(e) => addImages(e.target.files)}
               />
             </label>

@@ -37,3 +37,28 @@ it("previews and saves an image attached to an output", async () => {
     }),
   );
 });
+
+it("accepts an image dropped onto the upload area", async () => {
+  const file = new File(["image"], "evidence.png", { type: "image/png" });
+  HTMLDialogElement.prototype.showModal = vi.fn();
+  HTMLDialogElement.prototype.close = vi.fn();
+
+  render(
+    <EntryEditor
+      p={createProject("示例项目")}
+      kind="outputs"
+      stage={4}
+      close={() => {}}
+      save={() => {}}
+    />,
+  );
+
+  const dropzone = screen
+    .getByText("拖拽图片到这里")
+    .closest("label") as HTMLLabelElement;
+  fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+
+  await waitFor(() =>
+    expect(screen.getByAltText("已上传图片 1")).toBeTruthy(),
+  );
+});

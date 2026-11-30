@@ -431,11 +431,20 @@ a {
   border-radius: 5px;
   padding-left: 9px;
   color: var(--muted);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.search:focus-within {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px #df532c22;
 }
 .search input {
   border: none;
   width: 128px;
   font-size: 12px;
+}
+.search input:focus-visible {
+  outline: none;
+  outline-offset: 0;
 }
 .filters {
   margin: 14px 0;

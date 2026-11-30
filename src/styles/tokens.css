@@ -1,0 +1,11 @@
+:root {
+  --paper: #f6f5f0;
+  --ink: #252823;
+  --muted: #686c60;
+  --line: #ddded4;
+  --orange: #df532c;
+  --blue: #2855d9;
+  --body: "Source Sans 3", "Microsoft YaHei", sans-serif;
+  --display: "Bricolage Grotesque", "Microsoft YaHei", sans-serif;
+  --mono: "IBM Plex Mono", "Microsoft YaHei", monospace;
+}

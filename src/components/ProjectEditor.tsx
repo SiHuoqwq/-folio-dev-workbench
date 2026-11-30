@@ -15,7 +15,7 @@ export function ProjectEditor({
   const [p, set] = useState(initial);
   const field = (
     label: string,
-    key: "name" | "description" | "version" | "github" | "deploy",
+    key: "name" | "version" | "github" | "deploy",
     url = false,
   ) => (
     <label>
@@ -38,7 +38,14 @@ export function ProjectEditor({
         }}
       >
         {field("项目名称", "name")}
-        {field("项目简介", "description")}
+        <label>
+          项目简介
+          <textarea
+            rows={4}
+            value={p.description}
+            onChange={(e) => set({ ...p, description: e.target.value })}
+          />
+        </label>
         <div className="formrow">
           <label>
             当前阶段

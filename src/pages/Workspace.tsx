@@ -63,15 +63,31 @@ export function Workspace({
           </small>
         </button>
         {["tasks", "issues"].includes(kind) ? (
-          <select
-            aria-label={r.title + "状态"}
-            value={r.state}
-            onChange={(e) => save(kind, { ...r, state: e.target.value })}
-          >
-            {choices[kind].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+          <div className="row-controls">
+            {kind === "tasks" && (
+              <select
+                className="task-stage"
+                aria-label={r.title + "所属阶段"}
+                value={r.stage}
+                onChange={(e) => save(kind, { ...r, stage: Number(e.target.value) })}
+              >
+                {stages.map((s, i) => (
+                  <option key={s} value={i}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              aria-label={r.title + "状态"}
+              value={r.state}
+              onChange={(e) => save(kind, { ...r, state: e.target.value })}
+            >
+              {choices[kind].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </div>
         ) : (
           <button
             onClick={() => show({ kind, item: r })}
@@ -132,7 +148,7 @@ export function Workspace({
             <Mark color={p.color} />
             <h1>{p.name}</h1>
           </div>
-          <p>{p.description}</p>
+          <p className="project-description">{p.description}</p>
         </div>
         <button onClick={edit}>
           <Settings2 size={16} />

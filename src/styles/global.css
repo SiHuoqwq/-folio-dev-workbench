@@ -681,6 +681,15 @@ a {
 .record select {
   max-width: 98px;
 }
+.row-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.row-controls .task-stage {
+  max-width: 128px;
+}
 .record button:not(.rowtitle) {
   flex: none;
 }
@@ -925,4 +934,8 @@ label textarea {
   * {
     transition: none !important;
   }
+}
+.project-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

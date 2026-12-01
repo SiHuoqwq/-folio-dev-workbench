@@ -84,12 +84,13 @@ export function App() {
       window.removeEventListener("storage", sync);
     };
   }, []);
-  const p =
-    projects.find((p) => p.id === page.id) ||
-    projects.find((p) => !p.archived) ||
-    projects[0];
+  const requestedProject = projects.find((project) => project.id === page.id);
+  const projectView = page.view === "project" || page.view === "process";
+  const missingProject = projectView && Boolean(page.id) && !requestedProject;
+  const p = missingProject ? undefined :
+    requestedProject || projects.find((project) => !project.archived) || projects[0];
   const view =
-    !p && ["project", "process"].includes(page.view) ? "overview" : page.view;
+    !p && projectView && !missingProject ? "overview" : page.view;
   function open(id: string, v: View | "activity") {
     location.hash = v + (id ? "/" + id : "");
     menu(false);
@@ -229,7 +230,12 @@ export function App() {
         </div>
         <div className="content">
           {error && <p role="alert">{error}</p>}
-          {view === "overview" ? (
+          {missingProject ? (
+            <section className="panel">
+              <h1>此浏览器中找不到该项目</h1>
+              <button onClick={() => open("", "overview")}>返回项目目录</button>
+            </section>
+          ) : view === "overview" ? (
             <OverviewPage projects={projects} open={open} add={add} />
           ) : view === "activity" ? (
             <>

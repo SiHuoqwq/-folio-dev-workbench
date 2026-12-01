@@ -688,6 +688,18 @@ a {
 .stagehead h2 {
   margin: 8px 0;
 }
+.stage-action {
+  color: var(--ink);
+  background: #fffbed;
+  font-weight: 600;
+}
+.stagehead .stage-action { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.blocked-tasks { margin-top: 12px; }
+.blocked-tasks summary, .task-evidence summary { cursor: pointer; }
+.task-evidence { border-top: 1px solid var(--line); padding-top: 12px; }
+.task-evidence details { margin: 8px 0; overflow-wrap: anywhere; }
+.task-evidence details p { white-space: pre-wrap; }
+.task-evidence details img { display: block; max-width: 100%; margin-top: 6px; }
 .panel h2,
 .activity h2 {
   font-size: 17px;

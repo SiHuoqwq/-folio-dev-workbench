@@ -43,3 +43,23 @@ it("changes a task's phase directly from the task row", () => {
     "更新任务 · 标记已读",
   );
 });
+
+it("keeps the phase action readable on the dark stage panel", () => {
+  const project = createProject("新项目");
+  project.stage = 4;
+
+  render(
+    <Workspace
+      p={project}
+      process
+      update={() => true}
+      navigate={() => {}}
+      edit={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /项目初始化/ }));
+
+  expect(
+    screen.getByRole("button", { name: "设为当前阶段" }).classList.contains("stage-action"),
+  ).toBe(true);
+});

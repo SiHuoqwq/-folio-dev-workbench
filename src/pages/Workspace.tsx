@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { ArrowRight, GitBranch, Map, Plus, Settings2 } from "lucide-react";
 import { ActivityFeed, Mark, type View } from "../components/Common";
 import { StageRail } from "../components/StageRail";
+import { nextTask } from "../domain/nextTask";
 import { choices, EntryEditor } from "../components/EntryEditor";
 import {
   goals,
@@ -36,20 +37,24 @@ export function Workspace({
     [board, toggle] = useState(false);
   useEffect(() => select(p.stage), [p.stage]);
   const scope = process ? stage : p.stage;
+  const next = nextTask(p.tasks, scope);
+  const blocked = p.tasks.filter(t => t.stage === scope && t.state === "已阻塞");
   const records = (kind: Kind) =>
     p[kind].filter((e) => !process || e.stage === stage);
-  function save(kind: Kind, item: Entry) {
+  function persistEntry(kind: Kind, item: Entry) {
     const existing = p[kind].some((e) => e.id === item.id);
     const next = existing
       ? p[kind].map((e) => (e.id === item.id ? item : e))
       : [item, ...p[kind]];
-    if (
-      update(
+    return update(
         { [kind]: next },
         (existing ? "更新" : "添加") + labels[kind] + " · " + item.title,
-      ) !== false
-    )
-      show(null);
+      ) !== false;
+  }
+  function save(kind: Kind, item: Entry) {
+    const saved = persistEntry(kind, item);
+    if (saved) show(null);
+    return saved;
   }
   function row(kind: Kind, r: Entry) {
     return (
@@ -114,7 +119,7 @@ export function Workspace({
   function group(kind: Kind) {
     const list = records(kind);
     return (
-      <section className="panel" key={kind}>
+      <section className="panel" key={kind} id={"group-" + kind} tabIndex={-1}>
         <header>
           <h2>
             {labels[kind]} <sup>{list.length}</sup>
@@ -190,6 +195,7 @@ export function Workspace({
             <h2>{goals[scope]}</h2>
             {process && scope !== p.stage && (
               <button
+                className="stage-action"
                 onClick={() =>
                   update({ stage: scope }, "切换至" + stages[scope])
                 }
@@ -198,11 +204,25 @@ export function Workspace({
               </button>
             )}
             {!process && (
-              <p>
-                下一步 ·{" "}
-                {p.tasks.find((t) => t.stage === scope && t.state !== "已完成")
-                  ?.title || "检查本阶段任务与交付结果"}
-              </p>
+              <>
+                {next ? (
+                  <button className="stage-action" onClick={() => show({ kind: "tasks", item: next })}>
+                    {next.state === "待验证" ? "去验证" : "继续处理"} · {next.title}
+                    <ArrowRight size={15} />
+                  </button>
+                ) : (
+                  <p>本阶段暂无可执行任务。<button className="stage-action" onClick={() => document.getElementById("group-tasks")?.focus()}>查看全部任务</button></p>
+                )}
+                {blocked.length > 0 && (
+                  <details className="blocked-tasks">
+                    <summary>需要解除的阻塞 · {blocked.length}</summary>
+                    <ul>{blocked.map(task => <li key={task.id}>
+                      <button className="stage-action" onClick={() => show({kind: "tasks", item: task})}>{task.title}</button>
+                      {" "}{task.reason || "待补充阻塞原因"}
+                    </li>)}</ul>
+                  </details>
+                )}
+              </>
             )}
           </section>
           {(["tasks", "issues", "logs", "outputs"] as Kind[]).map(group)}
@@ -248,6 +268,7 @@ export function Workspace({
           existing={editor.item}
           close={() => show(null)}
           save={(r) => save(editor.kind, r)}
+          saveVerification={(r) => persistEntry("outputs", r)}
         />
       )}
     </>

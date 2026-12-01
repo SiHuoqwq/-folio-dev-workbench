@@ -22,6 +22,8 @@ export function EntryEditor({
   kind,
   stage,
   existing,
+  sourceTask,
+  saveVerification,
   close,
   save,
 }: {
@@ -29,12 +31,19 @@ export function EntryEditor({
   kind: Kind;
   stage: number;
   existing?: Entry;
+  sourceTask?: Entry;
+  saveVerification?: (record: Entry) => boolean;
   close: () => void;
-  save: (item: Entry) => void;
+  save: (item: Entry) => boolean | void;
 }) {
   const [item, set] = useState(
-    () => existing || entry("", stage, choices[kind][0] || ""),
+    () => existing || (sourceTask
+      ? { ...entry(sourceTask.title + " · 验证", sourceTask.stage, "测试结果"), relation: sourceTask.id }
+      : entry("", stage, choices[kind][0] || "")),
   );
+  const [addingVerification, startVerification] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [reading, setReading] = useState(0);
   const [dragging, setDragging] = useState(false);
   function change<K extends keyof Entry>(key: K, value: Entry[K]) {
     set({ ...item, [key]: value });
@@ -44,6 +53,9 @@ export function EntryEditor({
     Array.from(files).forEach((file) => {
       if (!file.type.startsWith("image/")) return;
       const reader = new FileReader();
+      setReading(count => count + 1);
+      reader.onloadend = () => setReading(count => count - 1);
+      reader.onerror = () => setSaveError("图片读取失败，请重新选择。");
       reader.onload = () => {
         if (typeof reader.result === "string") {
           set((current) => ({
@@ -74,11 +86,14 @@ export function EntryEditor({
     (r) => r.id !== item.id,
   );
   return (
+    <>
     <Modal title={(existing ? "编辑" : "添加") + labels[kind]} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (item.title.trim()) save({ ...item, title: item.title.trim() });
+          if (!reading && item.title.trim() && save({ ...item, title: item.title.trim() }) === false) {
+            setSaveError("保存失败，请检查可用存储空间或其他标签页的更新。");
+          }
         }}
       >
         <label>
@@ -164,6 +179,27 @@ export function EntryEditor({
             {textField("回归结果", "result")}
           </>
         )}
+        {kind === "tasks" && item.state === "已阻塞" && textField("阻塞原因", "reason")}
+        {kind === "tasks" && existing && saveVerification && (
+          <section className="task-evidence">
+            <header><h3>验证记录</h3><button type="button" onClick={() => startVerification(true)}>记验证</button></header>
+            {p.outputs.filter(record => record.relation === existing.id).map(record => (
+              <details key={record.id}>
+                <summary>{record.title}</summary>
+                <p>{record.detail || record.state}</p>
+                {record.images.map((src, i) => <img key={i} src={src} alt={record.title + " 截图 " + (i + 1)} />)}
+              </details>
+            ))}
+          </section>
+        )}
+        {kind === "outputs" && (
+          <label>关联任务
+            <select disabled={!!sourceTask} value={item.relation} onChange={e => change("relation", e.target.value)}>
+              <option value="">无关联</option>
+              {p.tasks.map(task => <option key={task.id} value={task.id}>{task.title}</option>)}
+            </select>
+          </label>
+        )}
         {kind === "outputs" && (
           <div className="upload-field">
             <label
@@ -235,9 +271,23 @@ export function EntryEditor({
           <button type="button" onClick={close}>
             取消
           </button>
-          <button className="primary">保存记录</button>
+          <button className="primary" disabled={reading > 0}>{reading ? "正在读取图片" : "保存记录"}</button>
         </div>
+        {saveError && <p role="alert">{saveError}</p>}
       </form>
     </Modal>
+    {addingVerification && existing && saveVerification && (
+      <EntryEditor kind="outputs" p={p} stage={existing.stage} sourceTask={existing}
+        close={() => startVerification(false)}
+        save={record => {
+          if (saveVerification(record)) {
+            startVerification(false);
+            return true;
+          }
+          return false;
+        }}
+      />
+    )}
+    </>
   );
 }

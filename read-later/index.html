@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>稍后读 · 我的网页收藏</title>
+<style>
+:root{color-scheme:light;--paper:#f6f4ed;--ink:#233d32;--muted:#6e776d;--line:#dcded3;--green:#285440}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Microsoft YaHei",sans-serif}main{max-width:920px;margin:auto;padding:58px 28px 30px}header{border-top:3px solid var(--ink);padding-top:18px;display:flex;justify-content:space-between;align-items:center}.eyebrow{font:12px/1.5 Consolas,monospace;letter-spacing:2px}.badge{font-size:12px;border:1px solid var(--line);padding:6px 12px;border-radius:30px}.badge:before{content:'●';color:#537653;margin-right:7px}h1{font-family:"Songti SC",SimSun,serif;font-size:60px;font-weight:500;letter-spacing:4px;line-height:1.2;margin:42px 0 16px}.intro{color:var(--muted);margin:0 0 34px}form{border:1px solid var(--line);background:#fffdf7;padding:24px;display:grid;grid-template-columns:1fr 1.5fr auto;gap:14px;align-items:end}label{display:block;font-size:13px}input[type=text],input[type=url]{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid #cfd4c8;background:transparent;border-radius:4px;font:inherit;color:var(--ink);min-width:0}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #7d9a60;outline-offset:3px}button{font:inherit;cursor:pointer}button[type=submit]{border:0;border-radius:4px;padding:13px 20px;background:var(--green);color:white;white-space:nowrap}button:hover{filter:brightness(.93)}#message{min-height:28px;font-size:13px;margin:8px 0 24px;color:#8a422f}.toolbar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:14px;gap:12px}.tabs{display:flex;gap:5px}.tabs button{background:transparent;border:0;border-radius:4px;padding:7px 12px;color:var(--muted);font-size:13px}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}.count{font-size:12px;color:var(--muted)}article{display:flex;gap:16px;align-items:center;padding:23px 4px;border-bottom:1px solid var(--line)}article input{width:19px;height:19px;accent-color:var(--green);cursor:pointer;flex-shrink:0}.detail{flex:1;min-width:0}.detail a{color:var(--ink);font-size:18px;font-weight:600;text-decoration:none;overflow-wrap:anywhere}.detail a:hover{text-decoration:underline}.url{font:12px/1.6 Consolas,monospace;color:var(--muted);overflow-wrap:anywhere;margin-top:5px}article.read .detail a{color:var(--muted);text-decoration:line-through}article.read{opacity:.75}.delete{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;background:transparent;padding:5px 9px}.empty{padding:54px 12px;text-align:center;color:var(--muted)}.empty strong{display:block;font-family:SimSun,serif;font-size:24px;color:var(--ink);font-weight:400;margin-bottom:10px}footer{margin-top:44px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}.footnote{margin-top:10px;font-size:12px;color:var(--muted)}
+@media(max-width:650px){main{padding:26px 20px}h1{font-size:46px;margin-top:32px}form{grid-template-columns:1fr;padding:18px}button[type=submit]{width:100%}.toolbar{align-items:flex-start;flex-direction:column}.badge{padding:4px 9px}article{gap:10px}.detail a{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="eyebrow">MY READING SHELF / 01</span><span class="badge">本机收藏</span></header>
+<h1>稍后读<span style="color:#7c926b">。</span></h1>
+<p class="intro">把值得停留的网页，留给有空的自己。</p>
+<form id="add-form">
+  <label for="title">标题<input id="title" type="text" placeholder="这篇内容叫什么？" required maxlength="300"></label>
+  <label for="url">网址<input id="url" type="url" placeholder="https://example.com" required></label>
+  <button type="submit">保存收藏</button>
+</form>
+<p id="message" role="status" aria-live="polite"></p>
+<section aria-label="收藏列表">
+<div class="toolbar"><div class="tabs" aria-label="筛选收藏"><button type="button" data-filter="all" aria-pressed="true">全部</button><button type="button" data-filter="unread" aria-pressed="false">未读</button><button type="button" data-filter="read" aria-pressed="false">已读</button></div><span id="count" class="count"></span></div>
+<div id="list"></div>
+</section>
+<footer><span>慢慢收藏，好好阅读。</span><span>保存在当前浏览器 · 无需登录</span></footer>
+<p class="footnote">此页面的收藏独立保存，不会自动同步浏览器中的“稍后读”书签文件夹。请固定使用同一浏览器和同一文件路径，清除浏览器数据会清除收藏。</p>
+</main>
+<script>
+(() => {
+  const key = 'read-later.bookmarks.v1';
+  const list = document.querySelector('#list');
+  const message = document.querySelector('#message');
+  const title = document.querySelector('#title');
+  const url = document.querySelector('#url');
+  let items = [], filter = 'all', loadFailed = false;
+  const safeUrl = value => { const parsed = new URL(value); if (!['https:', 'http:'].includes(parsed.protocol)) throw new Error('仅支持 http:// 或 https:// 开头的网址。'); return parsed.href; };
+  try {
+    const stored = localStorage.getItem(key);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (!Array.isArray(parsed)) throw new Error();
+      items = parsed.map(item => {
+        if (!item || typeof item.id !== 'string' || typeof item.title !== 'string' || typeof item.url !== 'string' || typeof item.read !== 'boolean') throw new Error();
+        return { ...item, url: safeUrl(item.url) };
+      });
+    }
+  } catch { loadFailed = true; message.textContent = '无法读取收藏数据。为避免覆盖原数据，已暂停保存，请检查浏览器存储设置。'; }
+  function save(next) {
+    if (loadFailed) return false;
+    try { localStorage.setItem(key, JSON.stringify(next)); items = next; render(); return true; }
+    catch { message.textContent = '保存失败，浏览器存储可能不可用或已满。请检查后重试。'; return false; }
+  }
+  function render() {
+    list.replaceChildren();
+    document.querySelector('#count').textContent = `${items.length} 条收藏 · ${items.filter(i => !i.read).length} 条未读`;
+    const shown = items.filter(i => filter === 'all' || (filter === 'read' ? i.read : !i.read));
+    if (!shown.length) {
+      const empty = document.createElement('div'); empty.className = 'empty';
+      const heading = document.createElement('strong'); heading.textContent = items.length ? '这里暂时没有收藏' : '你的阅读书架，正等着第一篇';
+      const hint = document.createElement('span'); hint.textContent = items.length ? '试试切换上方的筛选。' : '在上方填入标题和网址，留下想读的内容。';
+      empty.append(heading, hint); list.append(empty);
+    }
+    for (const item of shown) {
+      const row = document.createElement('article'); row.classList.toggle('read', item.read);
+      const check = document.createElement('input'); check.type = 'checkbox'; check.checked = item.read;
+      check.setAttribute('aria-label', item.read ? '标记为未读' : '标记为已读');
+      check.addEventListener('change', () => { if (save(items.map(i => i.id === item.id ? {...i, read: check.checked} : i))) message.textContent = check.checked ? '已标记为已读。' : '已恢复为未读。'; else check.checked = item.read; });
+      const detail = document.createElement('div'); detail.className = 'detail';
+      const link = document.createElement('a'); link.textContent = item.title; link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      const address = document.createElement('div'); address.className = 'url'; address.textContent = item.url;
+      detail.append(link, address);
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete'; remove.textContent = '删除'; remove.setAttribute('aria-label', `删除收藏：${item.title}`);
+      remove.addEventListener('click', () => { if (confirm(`删除“${item.title}”？`) && save(items.filter(i => i.id !== item.id))) message.textContent = '已删除收藏。'; });
+      row.append(check, detail, remove); list.append(row);
+    }
+  }
+  document.querySelector('#add-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!title.value.trim()) { message.textContent = '请填写标题。'; title.focus(); return; }
+    let address;
+    try { address = safeUrl(url.value.trim()); } catch { message.textContent = '请输入有效网址，需以 http:// 或 https:// 开头。'; url.focus(); return; }
+    if (save([{id: crypto.randomUUID(), title: title.value.trim(), url: address, read: false}, ...items])) {
+      event.target.reset(); message.textContent = '已保存，下次打开还在。'; title.focus();
+    }
+  });
+  document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
+    filter = button.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    render();
+  }));
+  render();
+})();
+</script>
+</body>
+</html>
